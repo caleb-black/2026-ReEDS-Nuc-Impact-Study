@@ -1,0 +1,48 @@
+# Keys that cnlib.csvio.extract gathers over the 78 runs. Every dimension is kept (regions are sets of zones).
+# Large keys that only the reducers read (reqt_price, reqt_quant, tran_flow_*, gen_h, prod_load) are not here:
+# cnlib.reduce forms their products per run. Sections refer to paper AG's docs/protocol.md.
+key,note
+revenue,market revenue by category and technology and zone; owner groups (4.4-4.5) and A10 exports to Canada
+revenue_nat,market revenue by category and technology; checks C1-C2
+systemcost,system cost by category; resource cost (view 2) and network rows
+systemcost_ba,system cost by category and zone
+systemcost_techba,system cost by category and technology and zone; owners' costs and credits (4.4-4.5)
+capex_ivrt,capital expenditure before credits by technology; SMR owner (4.4)
+cap_new_ivrt,new capacity by technology; baseline check (AG 7)
+cap_ivrt,capacity by technology vintage and zone
+cap_nat,capacity by technology; markets (AG 8)
+cap_new_ann_nat,annual new capacity by technology; markets
+ret_ann_nat,annual retirements by technology; markets
+gen_ann_nat,annual generation by technology; markets
+gen_ann,annual generation by technology and zone; markets by region
+nuc_smr_dual,Caleb's export: shadow price of the SMR prescription (2004 $/MW); support (4.3)
+pvf_onm,present-value factor of operating flows
+pvf_capital,present-value factor of capital
+cost_scale,objective scale
+error_check,ReEDS run checks
+tax_expenditure_itc,ITC lump
+tax_expenditure_ptc,PTC and 45Q annual flow
+emit_nat,emissions by gas and type (process / upstream); climate (4.8)
+emit_r,emissions by gas and type and zone; climate and health by region
+emit_irt,emissions by technology and zone; state allowance rows (A14)
+health_damages_caused_r,ReEDS's own health damages by zone and pollutant and model and C-R function; health (4.8)
+co2_price,national cap price (empty in these runs)
+state_cap_and_trade_price,state cap-and-trade price (CA); A14
+state_cap_and_trade_quant,state cap-and-trade cap; A14
+repgasprice_nat,national gas price (static gas prices in these runs)
+repgasquant_nat,power-sector gas quantity (quads); gas producers (4.6)
+repgasquant,power-sector gas quantity by census division
+gascost_cendiv,objective gas cost by census division; A6
+tran_hurdle_cost_ann,hurdle charges (memo inside the congestion rent; A5)
+expenditure_flow_int,international energy flows; exports to Canada (A10)
+losses_ann,annual losses by type
+load_cat,load by type and zone
+prod_load_ann,annual H2/DAC production load
+dropped_load,dropped load (checked zero)
+valnew,value of new builds; value factors (AG 8)
+revenue_en_nat,market revenue per MWh by technology
+revenue_cap_nat,market revenue per MW by technology
+tran_out,transmission capacity by line type
+tran_mi_out,transmission capacity in MW-miles
+retail/retail_rate_components,retail-rate module components by state (Ethan's retail results)
+retail/retail_rate_USA_centsperkWh,retail-rate module WECC average rate

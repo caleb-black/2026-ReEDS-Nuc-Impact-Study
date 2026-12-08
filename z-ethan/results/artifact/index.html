@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMR Winners and Losers</title>
+<meta name="claude:search" content="A working review page for a power-sector study of a required small modular reactor in Utah. It explains the method from first principles with a money-flow diagram of who pays whom, a zone map of the three study regions, equations for every step, and a year-by-year worked example. It shows gains and losses by actor and region, retail rate changes, results after 2050, and cards for open decisions; settings recompute every figure. Styled like a technical report with a contents column.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE work: an internal review page for coauthors, same house style as the paper-AG ledger review
+   IDEA a technical report with a contents column and live figure panels
+   PICTURE the actor bar chart with its range across scenarios, recomputed as settings change
+   COLOUR pale report ground, ink, blue for gains, red for losses, one accent for the selected case
+   TYPE IBM Plex Sans Condensed + IBM Plex Sans, Plex Mono for figures
+   LAYOUT contents column + one reading column on a laptop; a page menu on top on a phone */
+:root{--bg:#f3f5f8;--surface:#fcfcfd;--ink:#131922;--ink-2:#485263;--muted:#6b7482;--rule:#dce0e6;--rule-2:#c3c9d2;--accent:#1b5ca3;--accent-soft:#e2ebf6;--gain:#2a78d6;--loss:#d63b3a;--warn-bg:#fff4dc;--warn-ink:#6e4600;--ok:#0a7a33;--flag:#a8500a;--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#c98500;--s5:#d55181;--s6:#6250d6;--font-body:"IBM Plex Sans",system-ui,sans-serif;--font-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1115;--surface:#161a20;--ink:#e8ebf0;--ink-2:#b4bbc6;--muted:#8b929d;--rule:#272c34;--rule-2:#3a414b;--accent:#7eabe8;--accent-soft:#1a2738;--gain:#3987e5;--loss:#e66767;--warn-bg:#2b220f;--warn-ink:#f0c674;--ok:#3fbf6a;--flag:#f0a050;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1115;--surface:#161a20;--ink:#e8ebf0;--ink-2:#b4bbc6;--muted:#8b929d;--rule:#272c34;--rule-2:#3a414b;--accent:#7eabe8;--accent-soft:#1a2738;--gain:#3987e5;--loss:#e66767;--warn-bg:#2b220f;--warn-ink:#f0c674;--ok:#3fbf6a;--flag:#f0a050;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font-body);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+a{color:var(--accent)}code{font-family:var(--font-mono);font-size:.88em;background:var(--accent-soft);padding:0 4px;border-radius:3px;overflow-wrap:anywhere}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;max-width:1300px;margin:0 auto}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:28px 16px 24px 0;border-right:1px solid var(--rule)}
+.brand{font:600 22px/1.15 var(--font-head);margin:0 0 20px}
+.navlink{display:block;padding:7px 9px;border-radius:4px;text-decoration:none;color:var(--ink-2);font-size:14px}
+.navlink:hover{background:var(--accent-soft);color:var(--ink)}.navlink[aria-current=page]{background:var(--accent-soft);color:var(--ink);font-weight:600;box-shadow:inset 2px 0 0 var(--accent)}
+.side-foot{font-size:13px;color:var(--muted);margin-top:22px}
+.topbar{display:none}
+main{padding:28px 0 80px}.page{max-width:1000px;display:flex;flex-direction:column;gap:20px}
+h1{font:600 32px/1.1 var(--font-head);margin:0;text-wrap:balance}h2{font:600 21px/1.2 var(--font-head);margin:8px 0 0}h3{font:600 16px/1.3 var(--font-body);margin:0}
+p{margin:0;max-width:74ch}.lead{font-size:17px;color:var(--ink-2)}.prose{display:flex;flex-direction:column;gap:10px}.prose ul,.prose ol{margin:0;padding-left:20px;max-width:74ch;display:flex;flex-direction:column;gap:4px}
+.note{font-size:13px;color:var(--ink-2)}.muted{color:var(--muted)}
+.banner{border:1px solid var(--rule-2);background:var(--warn-bg);color:var(--warn-ink);border-radius:6px;padding:12px 14px;font-size:14px;max-width:80ch}
+.panel,.fig,.dcard{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.fig{margin:0}.fig-no{font:500 13px var(--font-mono);color:var(--accent)}.fig-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+figcaption{font-size:13.5px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:10px;max-width:86ch}
+.controls{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.ctrl{display:flex;flex-direction:column;gap:3px}.ctrl label{font:500 13px/1.1 var(--font-body);color:var(--muted)}
+select,textarea,button{font:15px/1.3 var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--rule-2);border-radius:4px;padding:7px 8px;min-height:40px}
+select{cursor:pointer;max-width:100%}button{cursor:pointer;font-size:14px}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px}
+.tile{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:12px 14px}.tile .k{font-size:13px;color:var(--muted)}.tile .v{font:600 clamp(22px,3vw,28px)/1.1 var(--font-head);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--gain)}.neg{color:var(--loss)}
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font:500 13px/1.25 var(--font-body);color:var(--muted);background:var(--bg)}td.num,th.num{text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}tr.sel td{background:var(--accent-soft);font-weight:600}
+.chart{position:relative;width:100%}.chart svg{display:block;width:100%}
+svg text{fill:var(--ink-2);font:12.5px var(--font-body)}svg .tick{font:12px var(--font-mono);fill:var(--muted)}svg .grid{stroke:var(--rule)}svg .zero{stroke:var(--rule-2);stroke-width:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink-2)}.legend span{display:inline-flex;align-items:center;gap:6px}.sw{width:12px;height:12px;border-radius:2px;display:inline-block}
+.eq{font:14px var(--font-mono);background:var(--bg);border-radius:4px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.dcard.done{border-color:var(--ok)}.opt{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;font-size:14px;align-items:start;padding:3px 0}.opt input{margin-top:4px;width:16px;height:16px}.opt .od{color:var(--muted);font-size:13px}
+textarea{width:100%;min-height:60px;resize:vertical}
+.pill{display:inline-block;font:500 12px/1 var(--font-mono);padding:4px 8px;border-radius:99px;border:1px solid currentColor}.pill.open{color:var(--flag)}.pill.done{color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:inline-flex;gap:5px;align-items:center;font-size:13px;padding:4px 8px;border:1px solid var(--rule-2);border-radius:99px;cursor:pointer}
+.loading{padding:40px 0;color:var(--muted)}
+:root{--z1:#dfe7f1;--z2:#93b4dc;--z3:#1b5ca3}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--z1:#1c2633;--z2:#2f5687;--z3:#7eabe8}}
+:root[data-theme=dark]{--z1:#1c2633;--z2:#2f5687;--z3:#7eabe8}
+.dcard h4{font:600 13px/1.3 var(--font-body);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}.dcard .tablewrap{max-width:100%}.prose h3{margin-top:6px}.prose section{display:flex;flex-direction:column;gap:10px}
+.eqx{overflow-x:auto;overflow-y:hidden;padding:4px 0;max-width:100%}.eqx .katex-display{margin:4px 0;text-align:left}.katex{font-size:1.05em}
+ol.steps{counter-reset:none}
+dl.gloss{display:grid;grid-template-columns:minmax(9em,14em) minmax(0,1fr);gap:6px 16px;margin:0;max-width:86ch}dl.gloss dt{font-weight:600}dl.gloss dd{margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:6px}.toc button{min-height:34px;padding:4px 10px;font-size:13px}
+.diawrap{overflow-x:auto}.dia{display:block;width:100%;height:auto;color:var(--ink)}.dia.flows{min-width:760px}
+.dia text{font:12px var(--font-body);fill:var(--ink-2)}.dia .nt{font:600 13.5px var(--font-body);fill:var(--ink)}.dia .ns{font-size:11.5px;fill:var(--muted)}.dia .nr{font-size:12.5px;fill:var(--ink)}
+.dia .nv{font:500 12.5px var(--font-mono)}.dia .nv.pos{fill:var(--gain)}.dia .nv.neg{fill:var(--loss)}.dia .nv.muted{fill:var(--muted)}
+.dia .actor{fill:var(--surface);stroke:var(--rule-2);stroke-width:1.2}.dia .place{fill:var(--bg);stroke:var(--rule-2);stroke-dasharray:5 4}.dia .rowbg{fill:transparent}
+.dia .node{cursor:pointer}.dia .node:hover .actor,.dia .node:hover .rowbg,.dia .node:hover .place{stroke:var(--accent)}.dia .node.sel>rect{stroke:var(--accent);stroke-width:2.4}.dia .node.sel .rowbg{fill:var(--accent-soft)}
+.dia .node:focus{outline:none}.dia .node:focus-visible>rect{stroke:var(--accent);stroke-width:3}
+.dia .edge .ln{fill:none;stroke:currentColor;stroke-width:1.6}.dia .edge .halo{fill:none;stroke:var(--surface);stroke-width:7}
+.dia .edge.sup .ln{stroke:var(--loss);stroke-width:2}.dia .edge.sup .el{fill:var(--loss)}.dia .edge.em .ln{stroke:var(--ok);stroke-dasharray:3 3}.dia .edge.em .el{fill:var(--ok)}
+.dia .edge.off{opacity:.28}.dia .edge.on .ln{stroke-width:2.4}.dia .el{font-size:11.5px}
+.pill2{display:inline-block;font-size:13px;padding:3px 9px;border:1px solid var(--rule-2);border-radius:99px}
+.maps{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+svg .zl{font:600 10.5px var(--font-mono);fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.chk{display:inline-flex;gap:8px;align-items:center;font-size:14px;min-height:40px}.chk input{width:18px;height:18px}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px}.barset{display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.brow{display:grid;grid-template-columns:2.4em minmax(0,1fr) 3.6em;gap:8px;align-items:center}.btrack{height:12px;background:var(--bg);border:1px solid var(--rule);border-radius:3px;overflow:hidden}.btrack i{display:block;height:100%;background:var(--accent)}.brow .num{text-align:right;font-family:var(--font-mono)}
+details{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:10px 14px}summary{cursor:pointer;font-weight:600;min-height:28px}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);gap:0}.side{display:none}.topbar{display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--rule)}.topbar select{flex:1}main{padding-top:16px}h1{font-size:26px}}
+@media(max-width:760px){.maps{grid-template-columns:minmax(0,1fr)}dl.gloss{grid-template-columns:minmax(0,1fr)}dl.gloss dd{margin-bottom:6px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}}
+</style></head><body>
+<div class="app">
+  <nav class="side" aria-label="Pages"><div class="brand">SMR winners and losers</div><div id="nav"></div>
+    <div class="side-foot">Internal working page for the coauthors. It reports numbers and methods. The authors choose the readings the paper uses.</div></nav>
+  <div class="topbar"><label for="pagemenu" class="note">Page</label><select id="pagemenu"></select></div>
+  <main><div class="page" id="page"><div class="loading" id="loadmsg">Loading the ledger data…</div></div></main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="calc.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const f2 = v => !isFinite(v) ? "–" : Math.abs(v) >= 100 ? d3.format(",.0f")(v) : Math.abs(v) >= 10 ? d3.format(".1f")(v) : d3.format(".2f")(v);
+const fS = v => (v > 0.005 ? "+" : "") + f2(v);
+const cls = v => v > 0.005 ? "pos" : v < -0.005 ? "neg" : "";
+const SC = ["ref", "loadlow", "loadhigh", "gaslow", "smrcons", "pvadv"];
+const SCL = { ref: "Reference", loadlow: "Low load", loadhigh: "High load", gaslow: "Low gas price", smrcons: "Conservative SMR cost", pvadv: "Advanced solar" };
+const REGIONS = ["Utah", "PacifiCorp", "WECC"];
+const ORDER = ["electricity consumers", "owners: SMR (new)", "owners: gas", "owners: wind + solar", "owners: hydro", "owners: coal",
+  "owners: existing nuclear", "owners: storage", "owners: other", "owners: H2 and DAC production", "network", "gas producers", "taxpayers",
+  "foreign buyers", "foreign sellers: Canadian imports", "environment: health", "environment: GHG"];
+const LBL = a => ({ "environment: GHG": "Environment: greenhouse gases", "environment: health": "Environment: health (NOx, SO2)",
+  "network": "Network (congestion rent)", "owners: SMR (new)": "SMR owner" }[a] || a[0].toUpperCase() + a.slice(1));
+const BASISL = { "global EPA2023 1.5%": "Global, EPA 2023, 1.5%", "global EPA2023 2.0%": "Global, EPA 2023, 2.0%", "global EPA2023 2.5%": "Global, EPA 2023, 2.5%",
+  "domestic EPA2019 3%": "Domestic, EPA 2019, 3%", "domestic EPA2019 7%": "Domestic, EPA 2019, 7%" };
+const PATHS = [["flat"], ...[1, .5, -.5, -1].map(k => ["straight", k]), ...[5, 10, 20].flatMap(h => [1, .5, -.5, -1].map(k => ["damped", k, h])), ["fade"]];
+const pathLabel = p => p[0] === "flat" || p[0] === "fade" ? p[0] : `${p[0]} k=${p[1] > 0 ? "+" : ""}${p[1]}${p[2] ? " h=" + p[2] : ""}`;
+const DEF = { scenario: "ref", size: 3, region: "WECC", hz: "B", tail: 30, path: 0, carbon: "tonnes", rate: "2.0%", basis: "global EPA2023 2.0%",
+  health: "AP2 ACS", payer: "SG6", support: "dual", own: "ppa", rpayer: "SG6", rule: "net", year: 2047,
+  picks: ["electricity consumers", "owners: SMR (new)", "owners: gas", "network", "environment: GHG", "environment: health"] };
+const S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem("cnp.state") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("cnp.state", JSON.stringify(S)); } catch (e) {} };
+const hzOf = (st = S) => st.hz === "T" ? { kind: "T", tail: +st.tail, shape: PATHS[st.path][0], k: PATHS[st.path][1], h: PATHS[st.path][2], carbon: st.carbon } : { kind: st.hz };
+const stOf = (o = {}) => { const st = Object.assign({}, S, o); return { scenario: st.scenario, size: st.size, hz: hzOf(st), rate: CNP.M.rates[st.rate], basis: st.basis, health: st.health, payer: st.payer, support: st.support }; };
+const hzText = (st = S) => st.hz === "A" ? "horizon A (to 2050)" : st.hz === "B" ? "horizon B (2050 held to 2080)" : `${st.tail}-year tail, ${pathLabel(PATHS[st.path])}, carbon in ${st.carbon}`;
+const setting = () => `${SCL[S.scenario]}, ${S.size} GW, ${hzText()}, ${S.rate}, payer ${S.payer}${S.support === "resized" ? ", support re-sized" : ""}`;
+
+/* controls */
+const CTRL = {
+  scenario: ["Scenario", () => SC.map(s => [s, SCL[s]])],
+  size: ["SMR size", () => CNP.M.sizes.map(s => [s, s + " GW"]), true],
+  region: ["Region", () => REGIONS.map(r => [r, r])],
+  hz: ["After 2050", () => [["A", "A: stop at 2050"], ["B", "B: 2050 held to 2080"], ["T", "Tail path"]]],
+  tail: ["Tail length", () => [[30, "30 years"], [60, "60 years"]], true],
+  path: ["Tail path", () => PATHS.map((p, i) => [i, pathLabel(p)]), true],
+  carbon: ["Carbon in tail", () => [["tonnes", "Tonnes follow the path"], ["dollar", "Dollars follow the path"]]],
+  rate: ["Discount rate", () => Object.keys(CNP.M.rates).map(r => [r, r === "5.36%" ? "5.36% (ReEDS)" : r])],
+  basis: ["Carbon value", () => Object.keys(BASISL).map(b => [b, BASISL[b]])],
+  health: ["Health model", () => CNP.M.health.map(h => [h, h])],
+  payer: ["Who pays the support", () => [["SG6", "SG6: six states by SG"], ["SG4", "SG4: no WA, OR"], ["UT_only", "Utah alone"]]],
+  support: ["Support size", () => [["dual", "ReEDS shadow price"], ["resized", "Re-sized to this reading"]]],
+  own: ["Ownership", () => [["module", "Module as run"], ["rate_base", "Rate base"], ["ppa", "PPA"]]],
+  rpayer: ["Payer key", () => [["SG6", "SG6"], ["SG4", "SG4"], ["UT_only", "Utah alone"]]],
+  rule: ["Cost-split rule", () => [["net", "Share cost and benefit"], ["gross", "Share cost; benefit stays in Utah"]]],
+  year: ["Year", () => [2044, 2047, 2050].map(y => [y, y]), true],
+};
+function controls(keys) {
+  const box = document.createElement("div"); box.className = "controls";
+  for (const k of keys) {
+    if (k === "tail" || k === "path" || k === "carbon") { if (S.hz !== "T") continue; }
+    const [lab, opts, num] = CTRL[k];
+    const w = document.createElement("div"); w.className = "ctrl";
+    w.innerHTML = `<label for="c-${k}">${lab}</label><select id="c-${k}">${opts().map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>`;
+    const s = w.querySelector("select"); s.value = String(S[k]);
+    s.addEventListener("change", () => { S[k] = num ? +s.value : s.value; save(); render(); });
+    box.append(w);
+  }
+  const b = document.createElement("button"); b.textContent = "Reset settings"; b.addEventListener("click", () => { Object.assign(S, DEF); save(); render(); });
+  box.append(b);
+  return box;
+}
+function fig(no, title, caption) {
+  const f = document.createElement("figure"); f.className = "fig";
+  f.innerHTML = `<div class="fig-head"><span class="fig-no">Figure ${no}</span><h3>${title}</h3></div><div class="body"></div><figcaption>${caption}</figcaption>`;
+  return [f, f.querySelector(".body")];
+}
+
+/* charts */
+function actorBars(el, rows, opt = {}) {   // rows: [{label, v, lo, hi, dots:[{v,c,t}]}]
+  const draw = () => {
+    el.innerHTML = "";
+    const W = el.clientWidth || 640, narrow = W < 520, rh = 30, lw = narrow ? 120 : 230, m = { t: 22, r: 60, b: 8, l: lw };
+    const H = m.t + rows.length * rh + m.b;
+    const ext = d3.extent(rows.flatMap(r => [r.v, r.lo ?? r.v, r.hi ?? r.v, 0]));
+    const x = d3.scaleLinear().domain(ext).nice().range([m.l, W - m.r]);
+    const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("height", H).attr("role", "img").attr("aria-label", opt.label || "bar chart");
+    svg.append("g").selectAll("line").data(x.ticks(narrow ? 3 : 6)).join("line").attr("class", d => d === 0 ? "zero" : "grid").attr("x1", x).attr("x2", x).attr("y1", m.t - 4).attr("y2", H - m.b);
+    svg.append("g").selectAll("text").data(x.ticks(narrow ? 3 : 6)).join("text").attr("class", "tick").attr("x", x).attr("y", 12).attr("text-anchor", "middle").text(d3.format("~g"));
+    const g = svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (d, i) => `translate(0,${m.t + i * rh})`);
+    g.append("text").attr("x", m.l - 8).attr("y", rh / 2 + 4).attr("text-anchor", "end").text(d => narrow && d.label.length > 18 ? d.label.slice(0, 17) + "…" : d.label).append("title").text(d => d.label);
+    g.append("rect").attr("x", d => x(Math.min(0, d.v))).attr("width", d => Math.max(1, Math.abs(x(d.v) - x(0)))).attr("y", 7).attr("height", rh - 14).attr("rx", 2).attr("fill", d => (d.v >= 0) !== !!opt.invert ? "var(--gain)" : "var(--loss)").attr("opacity", .85);
+    g.filter(d => d.lo != null).append("line").attr("x1", d => x(d.lo)).attr("x2", d => x(d.hi)).attr("y1", rh / 2).attr("y2", rh / 2).attr("stroke", "var(--ink-2)").attr("stroke-width", 1.5);
+    g.each(function (d) { (d.dots || []).forEach(p => d3.select(this).append("circle").attr("cx", x(p.v)).attr("cy", rh / 2).attr("r", 3.5).attr("fill", p.c).attr("stroke", "var(--surface)").append("title").text(p.t)); });
+    g.append("text").attr("class", "tick").attr("x", W - m.r + 6).attr("y", rh / 2 + 4).text(d => fS(d.v));
+  };
+  draw(); new ResizeObserver(() => draw()).observe(el);
+}
+function lineChart(el, series, xs, opt = {}) {   // series: [{name, color, ys}]
+  const draw = () => {
+    el.innerHTML = "";
+    const W = el.clientWidth || 640, H = opt.h || 320, m = { t: 14, r: W < 520 || opt.noEnd ? 16 : 150, b: 34, l: 52 };
+    const x = d3.scaleLinear().domain(d3.extent(xs)).range([m.l, W - m.r]);
+    const y = d3.scaleLinear().domain(d3.extent(series.flatMap(s => s.ys).concat([0]))).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("height", H).attr("role", "img").attr("aria-label", opt.label || "line chart");
+    svg.append("g").selectAll("line").data(y.ticks(5)).join("line").attr("class", d => d === 0 ? "zero" : "grid").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+    svg.append("g").selectAll("text").data(y.ticks(5)).join("text").attr("class", "tick").attr("x", m.l - 6).attr("y", d => y(d) + 4).attr("text-anchor", "end").text(d3.format("~g"));
+    svg.append("g").selectAll("text").data(xs.filter((v, i) => W > 520 || i % 2 === 0)).join("text").attr("class", "tick").attr("x", x).attr("y", H - m.b + 18).attr("text-anchor", "middle").text(d => d);
+    svg.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 2).attr("text-anchor", "middle").text(opt.xlab || "");
+    for (const s of series) {
+      svg.append("path").attr("d", d3.line().x((d, i) => x(xs[i])).y(d => y(d))(s.ys)).attr("fill", "none").attr("stroke", s.color).attr("stroke-width", 2.2);
+      svg.append("g").selectAll("circle").data(s.ys).join("circle").attr("cx", (d, i) => x(xs[i])).attr("cy", y).attr("r", 2.6).attr("fill", s.color);
+      if (W >= 520 && !opt.noEnd) svg.append("text").attr("x", W - m.r + 6).attr("y", y(s.ys[s.ys.length - 1]) + 4).attr("fill", s.color).style("fill", s.color).text(s.name.length > 22 ? s.name.slice(0, 21) + "…" : s.name);
+    }
+  };
+  draw(); new ResizeObserver(() => draw()).observe(el);
+}
+const COL = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--ink-2)", "var(--loss)"];
+const legend = items => `<div class="legend">${items.map(i => `<span><i class="sw" style="background:${i.c}"></i>${esc(i.l)}</span>`).join("")}</div>`;
+const table = (cols, rows, selFn) => `<div class="tablewrap"><table><thead><tr>${cols.map(c => `<th class="${c.num ? "num" : ""}">${esc(c.h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="${selFn && selFn(r) ? "sel" : ""}">${cols.map(c => { const v = c.k(r); return c.num ? `<td class="num ${cls(v)}">${fS(v)}</td>` : `<td>${esc(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+/* pages */
+const PAGES = [["start", "Start here"], ["overview", "Overview"], ["flows", "Who pays whom"], ["regions", "Zones and regions"], ["ledger", "Winners and losers"], ["size", "Size response"], ["tails", "After 2050"],
+  ["retail", "Retail rates"], ["split", "Cost-split rule"], ["methods", "Methods and checks"], ["decisions", "Decisions"]];
+let CUR = "start";
+function actorRows(st, region) {
+  const L = CNP.ledger(st), a = L.regions[region];
+  return ORDER.filter(k => k in a && Math.abs(a[k]) > 0.0005).map(k => ({ k, label: LBL(k), v: a[k] }));
+}
+const P = {};
+P.overview = el => {
+  const L = CNP.ledger(stOf()), U = L.regions.Utah, Pc = L.regions.PacifiCorp, W = L.regions.WECC;
+  const all = Object.entries(W).concat([["electricity consumers, PacifiCorp", Pc["electricity consumers"]], ["electricity consumers, Utah", U["electricity consumers"]]]);
+  const top = all.reduce((a, b) => b[1] > a[1] ? b : a), bot = all.reduce((a, b) => b[1] < a[1] ? b : a);
+  el.innerHTML = `<h1>Largest gain: ${esc(LBL(top[0]))} (${fS(top[1])}); largest loss: ${esc(LBL(bot[0]))} (${fS(bot[1])}) 2025 $B</h1>
+  <p class="lead">Ledger of each Caleb run with a prescribed SMR in Emery County (p25, online 2044) against the 0 GW run of the same scenario, in Utah, PacifiCorp's six zones and all of WECC. Present values to 2026, 2025 $B; positive is a gain. Current setting: ${esc(setting())}; carbon ${esc(BASISL[S.basis])}; health ${esc(S.health)}.</p>
+  <p class="note">New to the study? Read <a href="#start">Start here</a> first, then <a href="#flows">Who pays whom</a> and <a href="#regions">Zones and regions</a>.</p>
+  <div class="tiles">${[["WECC consumers", W["electricity consumers"]], ["PacifiCorp consumers", Pc["electricity consumers"]], ["Utah consumers", U["electricity consumers"]],
+    ["SMR owner", W["owners: SMR (new)"]], ["Gas owners, WECC", W["owners: gas"]], ["Greenhouse gases", W["environment: GHG"]], ["Health, WECC", W["environment: health"]]]
+    .map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v ${cls(v)}">${fS(v)}</div></div>`).join("")}</div>
+  <div class="prose"><p>Read the figures with three points in mind.</p><ul>
+  <li><b>Consumers.</b> Lower wholesale prices offset part or all of the support charge across WECC, and the net swings between gain and loss across scenarios. PacifiCorp's customers pay all of the support but get only part of the savings.</li>
+  <li><b>The SMR owner's gain is mostly a horizon effect.</b> The shadow price is sized over ReEDS's 30 years at 5.36%. Switch "Support size" to "Re-sized to this reading" to clear it.</li>
+  <li><b>Results after 2050 swing widely.</b> See the After 2050 page; Caleb picks the treatment.</li></ul></div>
+  <div class="panel"><h3>Open decisions</h3><div id="dlist"></div><p class="note">Caleb and Adam make these choices; Ethan advises. Each card on the <a href="#decisions">Decisions</a> page explains the choice and shows what it changes.</p></div>`;
+  $("#dlist").innerHTML = DEC.map(d => { const v = dget(d.id); return `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--rule)"><span>${esc(d.title)} <span class="muted">(${esc(d.who)})</span></span><span class="pill ${v.choice ? "done" : "open"}">${v.choice ? esc(d.opts.find(o => o[0] === v.choice)?.[1] || v.choice) : "open"}</span></div>`; }).join("");
+};
+P.ledger = el => {
+  el.innerHTML = `<h1>Who gains and who loses</h1><p class="lead">Each actor's gain for the chosen scenario (bar), with its range across the six scenarios at the same size (line) and each scenario's value (dots).</p>`;
+  el.append(controls(["scenario", "size", "region", "hz", "tail", "path", "carbon", "rate", "basis", "health", "payer", "support"]));
+  const rows = actorRows(stOf(), S.region);
+  const per = SC.map(sc => CNP.ledger(stOf({ scenario: sc })).regions[S.region]);
+  rows.forEach(r => { const vs = per.map(a => a[r.k] || 0); r.lo = Math.min(...vs); r.hi = Math.max(...vs); r.dots = vs.map((v, i) => ({ v, c: COL[i], t: `${SCL[SC[i]]}: ${fS(v)}` })); });
+  const [f, b] = fig(1, `Gains by actor, ${esc(S.region)}`, `2025 $B, present value to 2026. ${esc(setting())}. GHG, gas producers, network and taxpayers exist for WECC only. The support charge to consumers follows the payer key: PacifiCorp and WECC pay all of it; Utah pays its share.`);
+  b.innerHTML = legend(SC.map((s, i) => ({ c: COL[i], l: SCL[s] }))) + `<div class="chart"></div>`;
+  el.append(f); actorBars(b.querySelector(".chart"), rows);
+  const L = CNP.ledger(stOf());
+  const keys = ORDER.filter(k => REGIONS.some(r => Math.abs(L.regions[r][k] || 0) > 0.0005));
+  const t = document.createElement("div"); t.className = "prose";
+  t.innerHTML = `<h2>All three regions</h2>` + table([{ h: "Actor", k: r => LBL(r) }, ...REGIONS.map(g => ({ h: g, num: 1, k: r => L.regions[g][r] ?? NaN }))], keys) +
+    `<h2>Resident views, WECC</h2>` + table([{ h: "Quantity", k: r => r[0] }, { h: "2025 $B", num: 1, k: r => r[1] }],
+      [["View 1: consumers + taxpayers + environment", L.views.v1], ["View 2: all residents (minus resource cost, plus environment, minus foreign)", L.views.v2],
+       ["Domestic profit (owners, gas producers, network)", L.views.pi], ["Check C3: view 2 − view 1 − profit", L.views.C3]]) +
+    `<p class="note">Support lump: ${f2(L.S / 1000)} 2004 $B in 2044 (${S.support === "dual" ? "ReEDS shadow price × MW" : "re-sized so the SMR owner nets zero at this horizon and rate"}). Views use MCPF 1, foreign profit share 0 and free state allowances.</p>`;
+  el.append(t);
+};
+P.size = el => {
+  el.innerHTML = `<h1>How the gains scale with SMR size</h1><p class="lead">Each actor's gain from 0.25 to 3 GW. Pick the actors to draw.</p>`;
+  el.append(controls(["scenario", "region", "hz", "tail", "path", "carbon", "rate", "basis", "health", "payer", "support"]));
+  const sizes = CNP.M.sizes, by = sizes.map(z => CNP.ledger(stOf({ size: z })).regions[S.region]);
+  const avail = ORDER.filter(k => by.some(a => Math.abs(a[k] || 0) > 0.0005));
+  const chips = document.createElement("div"); chips.className = "chips";
+  chips.innerHTML = avail.map(k => `<label><input type="checkbox" value="${esc(k)}" ${S.picks.includes(k) ? "checked" : ""}>${esc(LBL(k))}</label>`).join("");
+  chips.addEventListener("change", () => { S.picks = [...chips.querySelectorAll("input:checked")].map(i => i.value); save(); render(); });
+  el.append(chips);
+  const ser = S.picks.filter(k => avail.includes(k)).map((k, i) => ({ name: LBL(k), color: COL[i % COL.length], ys: by.map(a => a[k] || 0) }));
+  const [f, b] = fig(2, `Gain by SMR size, ${esc(S.region)}`, `2025 $B. ${esc(SCL[S.scenario])}; ${esc(hzText())}; ${S.rate}. Steps between neighbouring sizes come from ReEDS's year-by-year solves, not from the ledger.`);
+  b.innerHTML = legend(ser.map(s => ({ c: s.color, l: s.name }))) + `<div class="chart"></div>`;
+  el.append(f); lineChart(b.querySelector(".chart"), ser, sizes, { xlab: "SMR size, GW" });
+};
+P.tails = el => {
+  el.innerHTML = `<h1>After 2050: every tail path for one pair</h1><p class="lead">Every tail path for the chosen pair: 18 shapes for how each yearly change continues after 2050 (Methods, section 7). Slopes come from 2044, 2047 and 2050, the years after the SMR enters. Horizons A and B are drawn as lines for reference.</p>`;
+  el.append(controls(["scenario", "size", "rate", "basis", "health", "payer", "support"]));
+  const Q = [["v1", "View 1 (WECC)"], ["v2", "View 2 (WECC)"], ["ghg", "Greenhouse gases"], ["c:WECC", "Consumers, WECC"], ["c:PacifiCorp", "Consumers, PacifiCorp"], ["c:Utah", "Consumers, Utah"], ["smr", "SMR owner"]];
+  if (!Q.some(q => q[0] === S.tq)) S.tq = "v1";
+  const w = document.createElement("div"); w.className = "controls";
+  w.innerHTML = `<div class="ctrl"><label for="c-tq">Quantity</label><select id="c-tq">${Q.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>`;
+  w.querySelector("select").value = S.tq; w.querySelector("select").addEventListener("change", e => { S.tq = e.target.value; save(); render(); });
+  el.append(w);
+  const val = L => S.tq === "v1" ? L.views.v1 : S.tq === "v2" ? L.views.v2 : S.tq === "ghg" ? L.views.ghg : S.tq === "smr" ? L.regions.WECC["owners: SMR (new)"] : L.regions[S.tq.slice(2)]["electricity consumers"];
+  const combos = [[30, "tonnes"], [30, "dollar"], [60, "tonnes"], [60, "dollar"]];
+  const rows = PATHS.map((p, i) => {
+    const vs = combos.map(([t, c]) => val(CNP.ledger(stOf({ hz: "T", tail: t, path: i, carbon: c }))));
+    return { label: pathLabel(p), v: vs[0], lo: Math.min(...vs), hi: Math.max(...vs), dots: vs.map((v, j) => ({ v, c: COL[j], t: `${combos[j][0]} y, ${combos[j][1]}: ${fS(v)}` })) };
+  });
+  const A = val(CNP.ledger(stOf({ hz: "A" }))), B = val(CNP.ledger(stOf({ hz: "B" })));
+  const [f, b] = fig(3, `${esc(Q.find(q => q[0] === S.tq)[1])} on every tail path`, `2025 $B. Bar: 30-year tail with tonnes following the path. Dots: the four tail and carbon treatments. Horizon A: ${fS(A)}; horizon B: ${fS(B)} (the flat 30-year tail with tonnes equals B).`);
+  b.innerHTML = legend(combos.map(([t, c], j) => ({ c: COL[j], l: `${t}-year tail, ${c}` }))) + `<div class="chart"></div>`;
+  el.append(f); actorBars(b.querySelector(".chart"), rows);
+};
+const OWNL = { module: "Module as run", rate_base: "Rate base", ppa: "PPA" };
+P.retail = el => {
+  el.innerHTML = `<h1>Retail rates by ownership case and payer key</h1><p class="lead">Change in retail revenue requirement from the retail module, run minus its 0 GW baseline, shown as the gain to retail customers (2025 $B, 2026–2050). The SMR's own cost of service comes from module reruns with and without the SMR; each case moves or replaces only that part.</p>`;
+  el.append(controls(["scenario", "size", "own", "rpayer", "rule", "rate", "year"]));
+  const r = CNP.M.rates[S.rate];
+  const cases = [["module", "-"], ...["rate_base", "ppa"].flatMap(o => ["SG6", "SG4", "UT_only"].map(k => [o, k]))];
+  const rows = cases.map(([o, k]) => { const rc = CNP.retailCase(S.scenario, S.size, o, k, S.rule); return { o, k, v: ["Utah", "PacifiCorp states", "WECC"].map(g => CNP.retailPV(rc, g, r)) }; });
+  const [f1, b1] = fig(4, "Gain to retail customers by case", `2025 $B at ${S.rate}, 2026–2050 (the module stops in 2050). ${esc(SCL[S.scenario])}, ${S.size} GW, rule: ${S.rule === "net" ? "share cost and benefit" : "share cost, benefit stays in Utah"}. "PacifiCorp states" sums all utilities in UT, WY, ID, OR, WA and CA. The selected case is highlighted.`);
+  b1.innerHTML = table([{ h: "Ownership", k: x => OWNL[x.o] }, { h: "Payer", k: x => x.k }, { h: "Utah", num: 1, k: x => x.v[0] }, { h: "PacifiCorp states", num: 1, k: x => x.v[1] }, { h: "WECC", num: 1, k: x => x.v[2] }], rows, x => x.o === S.own && (x.o === "module" || x.k === S.rpayer));
+  el.append(f1);
+  const rc = CNP.retailCase(S.scenario, S.size, S.own, S.rpayer, S.rule);
+  const st = CNP.PAC.map(s => ({ label: s, v: CNP.rateChange(rc, S.scenario, s, S.year) }));
+  const [f2_, b2] = fig(5, `Retail rate change by state, ${S.year}`, `2025 cents/kWh, average over all utilities in the state; positive is a rate increase. ${esc(OWNL[S.own])}${S.own === "module" ? "" : ", " + S.rpayer}. PacifiCorp's own customers carry the SG-allocated charges, so their change is larger than the state average. Red is an increase.`);
+  b2.innerHTML = `<div class="chart"></div>`; el.append(f2_);
+  actorBars(b2.querySelector(".chart"), st, { label: "rate change", invert: true });
+  const yrs = CNP.YR.slice(16), comp = Object.entries(rc.comp);
+  const ser = comp.map(([k, a], i) => ({ name: k, color: COL[i % COL.length], ys: a.slice(16) }));
+  ser.push({ name: "Market revenue R", color: "var(--ink)", ys: rc.R.slice(16) }, { name: "PPA payment R + support", color: "var(--loss)", ys: rc.R.map((v, i) => v + rc.Sann[i]).slice(16) });
+  const [f3, b3] = fig(6, "The SMR's cost of service in Utah's rates, against its market revenue and the PPA payment", `2004 $M per year. Components from the module reruns (rate base, the module's utility financing). The module books costs from 2042 because it spreads each solve year's spending over the years between solves. Total cost of service in 2044: ${f2(rc.C[18])}; PPA payment: ${f2(rc.R[18] + rc.Sann[18])}.`);
+  b3.innerHTML = legend(ser.map(s => ({ c: s.color, l: s.name }))) + `<div class="chart"></div>`;
+  el.append(f3); lineChart(b3.querySelector(".chart"), ser, yrs, { xlab: "Year", h: 300, noEnd: true });
+};
+P.split = el => {
+  el.innerHTML = `<h1>Why the cost-split rule nets the SMR's energy value before sharing</h1>
+  <div class="prose"><p>PacifiCorp shares a plant's costs among its six states by the SG factor, and its energy benefits the same way, through net power costs. The retail module cannot do that: it credits the SMR's energy to Utah alone, because the plant sits in Utah and Utah's imports fall. At 3 GW (reference), Utah's retail change apart from the SMR's own cost is about −770 2004 $M a year, against the SMR's market revenue of about 746: the module gives Utah nearly the whole energy value.</p>
+  <p>So there are two ways to move the SMR into PacifiCorp's other states:</p><ul>
+  <li><b>Share cost and benefit (the page's default).</b> Utah pays the market value R of the energy it is credited with; the rest of the cost (cost − R) is shared by SG. Each state then ends at its share of cost minus its share of benefit, as under PacifiCorp's allocation. It is approximate because Utah's credit is about R, not exactly R.</li>
+  <li><b>Share cost only.</b> The whole cost is shared by SG and the energy credit stays in Utah. Utah then pays 45% of the cost and keeps all of the benefit.</li></ul>
+  <p>With the Utah-alone key both rules equal the module as run. They differ only when the cost is shared.</p></div>`;
+  el.append(controls(["scenario", "size", "own", "rpayer", "rate"]));
+  const r = CNP.M.rates[S.rate], own = S.own === "module" ? "ppa" : S.own;
+  const a = CNP.retailCase(S.scenario, S.size, own, S.rpayer, "net"), b = CNP.retailCase(S.scenario, S.size, own, S.rpayer, "gross"), m = CNP.retailCase(S.scenario, S.size, "module", "-", "net");
+  const pvs = (rc, s) => { const x = rc.states[s].map(v => -v); return CNP.pv(x, r); };
+  const rows = CNP.PAC.map(s => ({ s, m: pvs(m, s), a: pvs(a, s), b: pvs(b, s) }));
+  const [f, bb] = fig(7, `Gain to retail customers by state under each rule (${esc(OWNL[own])}, ${S.rpayer})`, `2025 $B at ${S.rate}, 2026–2050. The six states' total is the same under both rules; only its split differs.`);
+  bb.innerHTML = table([{ h: "State", k: x => x.s }, { h: "Module as run", num: 1, k: x => x.m }, { h: "Share cost and benefit", num: 1, k: x => x.a }, { h: "Share cost only", num: 1, k: x => x.b }], rows) +
+    `<div class="eq">dRR(s,t) = dRR_net(s,t) − C(s,t) + share_s × A(t) + [s = UT] × R(t)       share cost and benefit
+            A = C − R (rate base)   or   A = support × CRF (PPA)
+dRR(s,t) = dRR_net(s,t) − C(s,t) + share_s × G(t)                     share cost only
+            G = C (rate base)       or   G = R + support × CRF (PPA)</div>`;
+  el.append(f);
+};
+/* decisions */
+const DEC = [
+  { id: "hz", title: "Treatment after 2050", who: "Caleb", opts: [["A", "Horizon A: stop in 2050"], ["B", "Horizon B: 2050 values held to 2080"], ["T", "A tail path (name it in the note)"]], apply: v => ({ hz: v }) },
+  { id: "support", title: "SMR owner's horizon surplus", who: "Caleb", opts: [["dual", "Keep ReEDS's shadow price and explain the surplus"], ["resized", "Re-size the support to each reading's horizon and rate"]], apply: v => ({ support: v }) },
+  { id: "own", title: "SMR ownership case in the paper", who: "Caleb", opts: [["both", "Report both"], ["ppa", "PPA only (the PacifiCorp record)"], ["rate_base", "Rate base only"]], apply: v => v === "both" ? {} : ({ own: v }) },
+  { id: "payer", title: "Who pays the support", who: "Caleb", opts: [["SG6", "SG6: six states"], ["SG4", "SG4: no WA, OR (coal-style allocation)"], ["UT_only", "Utah alone"]], apply: v => ({ payer: v, rpayer: v }) },
+  { id: "rule", title: "Retail cost-split rule", who: "Caleb", opts: [["net", "Share cost and benefit (net the energy value first)"], ["gross", "Share cost only; energy benefit stays in Utah"]], apply: v => ({ rule: v }) },
+  { id: "allow", title: "California allowances", who: "Caleb", opts: [["free", "Free to emitters (no entry)"], ["auctioned", "Auctioned; the state keeps the revenue"], ["policy", "California's policy; 42% returns to consumers"]] },
+  { id: "basis", title: "Carbon value and discount rate", who: "Adam", opts: Object.entries(BASISL), apply: v => ({ basis: v, rate: CNP.M.bases[v] }) },
+  { id: "health", title: "Health model", who: "Adam", opts: [["AP2 ACS", "AP2 ACS"], ["AP2 H6C", "AP2 H6C"], ["EASIUR ACS", "EASIUR ACS"], ["EASIUR H6C", "EASIUR H6C"], ["InMAP ACS", "InMAP ACS"], ["InMAP H6C", "InMAP H6C"], ["range", "Report the range"]], apply: v => v === "range" ? {} : ({ health: v }) },
+];
+const dget = id => { try { return JSON.parse(localStorage.getItem("cnp.dec." + id) || "{}"); } catch (e) { return {}; } };
+const dset = (id, v) => { try { localStorage.setItem("cnp.dec." + id, JSON.stringify(v)); } catch (e) {} };
+/* P.decisions: decide.js */
+
+/* routing */
+function render() {
+  const el = $("#page"); el.innerHTML = "";
+  try { P[CUR](el); } catch (e) { el.innerHTML = `<div class="banner">This page failed to draw: ${esc(e.message)}</div>`; console.error(e); }
+  document.querySelectorAll(".navlink").forEach(a => a.toggleAttribute("aria-current", a.dataset.p === CUR));
+  $("#pagemenu").value = CUR;
+}
+function route() { const h = location.hash.slice(1); CUR = PAGES.some(p => p[0] === h) ? h : "start"; render(); window.scrollTo(0, 0); }
+$("#nav").innerHTML = PAGES.map(([k, l]) => `<a class="navlink" href="#${k}" data-p="${k}">${l}</a>`).join("");
+$("#pagemenu").innerHTML = PAGES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+$("#pagemenu").addEventListener("change", e => { location.hash = e.target.value; });
+const DATA = {};
+window.UI = { S, P, DATA, esc, fS, f2, cls, SC, SCL, LBL, ORDER, REGIONS, stOf, controls, fig, table, legend, save, render, setting, hzText, DEC, dget, dset, BASISL };
+async function load(name) {
+  const r = await fetch(`data/${name}.json`); const reader = r.body.getReader(); const chunks = []; let n = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; $("#loadmsg") && ($("#loadmsg").textContent = `Loading the ledger data… ${(n / 1024).toFixed(0)} KB`); }
+  return JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+}
+Promise.all([load("core"), load("retail"), load("map")]).then(([core, retail, map]) => {
+  DATA.core = core; DATA.retail = retail; DATA.map = map; CNP.init(core, retail);
+  addEventListener("hashchange", route); route();
+}).catch(e => { $("#page").innerHTML = `<div class="banner">The data did not load: ${esc(e.message)}</div>`; });
+}
+</script>
+<script src="explain.js"></script><script src="decide.js"></script></body></html>

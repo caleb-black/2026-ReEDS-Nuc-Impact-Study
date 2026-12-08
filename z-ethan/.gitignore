@@ -1,0 +1,7 @@
+# Ethan's working notes stay local. Code, notebooks, frozen data and the review page are tracked.
+docs/
+# Extracts, ledger tables, exports and module reruns are rebuilt from the runs by the notebooks and scripts.
+results/*
+!results/artifact/
+__pycache__/
+.ipynb_checkpoints/

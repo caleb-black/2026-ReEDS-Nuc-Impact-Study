@@ -1,0 +1,11 @@
+state,factor,variant,share,source_id,note
+CA,SG,six_state,0.013,P01,2020 Protocol System Generation factor; December 2024 Utah results-of-operations factors (rounded to 0.1%)
+OR,SG,six_state,0.262,P01,as above
+WA,SG,six_state,0.075,P01,as above
+UT,SG,six_state,0.451,P01,as above; PacifiCorp gives 45.1209% for Utah (P02)
+ID,SG,six_state,0.060,P01,as above
+WY,SG,six_state,0.139,P01,as above
+CA,SG,no_WA_OR,0.019608,P01,SG renormalized without WA and OR (both exit coal resources under the 2020 Protocol); sensitivity for the Naughton allocation
+UT,SG,no_WA_OR,0.680241,P01,as above
+ID,SG,no_WA_OR,0.090498,P01,as above
+WY,SG,no_WA_OR,0.209653,P01,as above

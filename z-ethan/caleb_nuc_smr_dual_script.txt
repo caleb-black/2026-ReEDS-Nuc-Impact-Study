@@ -1,0 +1,205 @@
+"""
+Write outputs/nuc_smr_dual.csv in each run folder: the prescribed nuclear capacity
+(nuclear-smr or nuclear) that comes online in Emery County (p49015) in 2044, and the
+dual (marginal) of its prescription constraint.
+
+* MW: from the run's own inputs, so it is right for runs started from a NEMS unit file
+  (unitdata switch) and for branches made with branch_from_trunk.py (which edit
+  inputs_case/unitdata.csv and inputs_case/prescribed_nonRSC.csv but not the switch).
+  Units of TECHS in COUNTY with StartYear == YEAR in inputs_case/unitdata.csv, checked
+  against inputs_case/prescribed_nonRSC.csv for the county's zone.
+* dual_usd2004_per_MW: the marginal of eq_forceprescription_power(i,v,r,YEAR) for the
+  county's zone, as it is (2004$ per MW in the objective of the YEAR solve). ReEDS does not
+  report it, so it is read from the run's latest restart file in g00files/ with GAMS.
+  A positive value is how much the objective would go up if one more MW were prescribed.
+
+Runs with no prescription (e.g. the 0G runs) get a row with 0 MW and a blank dual.
+
+Examples (run from the repo root, in the reeds conda env; GAMS must be on the PATH):
+    python nuc_smr_dual.py                      # every run folder in runs/
+    python nuc_smr_dual.py "UON_20261022_*"     # only runs matching the pattern(s)
+    python nuc_smr_dual.py UOS_* --dry-run      # print the values, write nothing
+"""
+import argparse
+import fnmatch
+import glob
+import io
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+import pandas as pd
+
+#%% Settings: change these for future runs
+RUNS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'runs')
+COUNTY = 'p49015'  # Emery County, UT
+YEAR = 2044
+TECHS = ['nuclear-smr', 'nuclear']
+OUTFILE = 'nuc_smr_dual.csv'
+## Run names containing this have no prescription; a nonzero value there is flagged
+ZERO_TAG = '0G'
+
+## Writes every power prescription of YEAR (level = MW built, marginal = dual) to a csv
+DUAL_GMS = '''\
+file fout / "%out%" / ;
+fout.pc = 5 ;
+fout.nd = 6 ;
+put fout 'i', 'v', 'r', 't', 'level', 'marginal' / ;
+loop((i,v,r,t)$[sameas(t,"%year%")$eq_forceprescription_power.lo(i,v,r,t)],
+    put i.tl, v.tl, r.tl, t.tl,
+        eq_forceprescription_power.l(i,v,r,t), eq_forceprescription_power.m(i,v,r,t) / ;
+) ;
+putclose fout ;
+'''
+
+
+#%% Functions
+def get_zone(inputs_case):
+    """Model zone that holds COUNTY in this run (the county itself at county resolution)."""
+    c2z = pd.read_csv(os.path.join(inputs_case, 'county2zone.csv'), dtype=str)
+    zone = c2z.loc[c2z.county == COUNTY, 'r']
+    return zone.iloc[0] if len(zone) else COUNTY
+
+
+def get_restart(case):
+    """Latest restart file (year >= YEAR, last iteration) in the run's g00files folder."""
+    restarts = []
+    for fpath in glob.glob(os.path.join(case, 'g00files', '*.g00')):
+        m = re.search(r'_(\d{4})i(\d+)\.g00$', fpath)
+        if m and int(m.group(1)) >= YEAR:
+            restarts.append(((int(m.group(1)), int(m.group(2))), fpath))
+    return max(restarts)[1] if restarts else None
+
+
+def get_duals(restart):
+    """Prescriptions of YEAR in the restart file: i, v, r, t, level (MW), marginal."""
+    with tempfile.TemporaryDirectory() as tmp:
+        gms = os.path.join(tmp, 'nuc_dual.gms')
+        out = os.path.join(tmp, 'nuc_dual.csv')
+        with open(gms, 'w') as f:
+            f.write(DUAL_GMS.replace('%out%', out).replace('%year%', str(YEAR)))
+        result = subprocess.run(
+            ['gams', gms, f'r={os.path.splitext(restart)[0]}', 'lo=0',
+             f'o={os.path.join(tmp, "nuc_dual.lst")}'],
+            cwd=tmp, capture_output=True, text=True,
+        )
+        if result.returncode or not os.path.isfile(out):
+            raise RuntimeError(f'GAMS failed on {restart} (return code {result.returncode})')
+        with open(out) as f:
+            duals = pd.read_csv(io.StringIO(f.read()))
+    duals.i = duals.i.str.lower()
+    return duals
+
+
+def get_prescription(case):
+    """Return (dataframe of the prescription, list of warnings) for one run folder."""
+    inputs_case = os.path.join(case, 'inputs_case')
+    warnings = []
+    zone = get_zone(inputs_case)
+
+    unitdata = pd.read_csv(
+        os.path.join(inputs_case, 'unitdata.csv'),
+        usecols=['tech', 'FIPS', 'StartYear', 'summer_power_capacity_MW'],
+        low_memory=False,
+    )
+    unitdata.tech = unitdata.tech.str.lower()
+    units = unitdata.loc[
+        (unitdata.FIPS == COUNTY)
+        & unitdata.tech.isin(TECHS)
+        & (unitdata.StartYear == YEAR)
+    ]
+    mw = units.groupby('tech').summer_power_capacity_MW.sum()
+
+    ## Check against what GAMS was given for the zone
+    prescribed = pd.read_csv(os.path.join(inputs_case, 'prescribed_nonRSC.csv'))
+    prescribed.columns = ['i', 'v', 'r', 't', 'value']
+    prescribed.i = prescribed.i.str.lower()
+    zone_mw = prescribed.loc[
+        prescribed.i.isin(TECHS) & (prescribed.r == zone) & (prescribed.t == YEAR)
+    ].groupby('i').value.sum()
+    for tech in sorted(set(mw.index) | set(zone_mw.index)):
+        if abs(mw.get(tech, 0) - zone_mw.get(tech, 0)) > 1e-6:
+            warnings.append(
+                f'{tech}: unitdata.csv has {mw.get(tech, 0):g} MW in {COUNTY} but '
+                f'prescribed_nonRSC.csv has {zone_mw.get(tech, 0):g} MW in {zone}')
+
+    ## Dual of the prescription constraint, from the restart file
+    dual = pd.Series(dtype=float)
+    restart = get_restart(case)
+    if restart is None:
+        if not mw.empty:
+            warnings.append(f'no restart file for {YEAR} or later in g00files, so no dual')
+    else:
+        duals = get_duals(restart)
+        duals = duals.loc[duals.i.isin(TECHS) & (duals.r == zone)].groupby('i')
+        dual = duals['marginal'].sum()
+        ## The constraint is on the zone, so it also holds any other county's units there
+        for tech, level in duals['level'].sum().items():
+            if abs(level - mw.get(tech, 0)) > 1e-3:
+                warnings.append(
+                    f'{tech}: {level:g} MW built in {zone} in {YEAR} but {mw.get(tech, 0):g} MW '
+                    f'prescribed in {COUNTY}')
+
+    techs = sorted(set(mw.index) | set(dual.index)) or [TECHS[0]]
+    out = pd.DataFrame({
+        'county': COUNTY,
+        'r': zone,
+        't': YEAR,
+        'tech': techs,
+        'MW': [mw.get(t, 0.) for t in techs],
+        'dual_usd2004_per_MW': [dual.get(t, float('nan')) for t in techs],
+    })
+    if (ZERO_TAG in os.path.basename(case)) and out.MW.sum():
+        warnings.append(f'name contains {ZERO_TAG} but the prescription is {out.MW.sum():g} MW')
+    return out, warnings
+
+
+#%% Procedure
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('patterns', nargs='*', default=['*'],
+                        help='run folder names or wildcard patterns in RUNS_DIR (default: all)')
+    parser.add_argument('--runs_dir', default=RUNS_DIR, help='folder that holds the runs')
+    parser.add_argument('--dry-run', action='store_true', help='print the values only')
+    args = parser.parse_args()
+
+    cases = sorted(
+        name for name in os.listdir(args.runs_dir)
+        if os.path.isdir(os.path.join(args.runs_dir, name))
+        and any(fnmatch.fnmatch(name, p) for p in args.patterns)
+    )
+    if not cases:
+        sys.exit(f'No run folders in {args.runs_dir} match {args.patterns}')
+
+    written, skipped, flagged = 0, [], []
+    for name in cases:
+        case = os.path.join(args.runs_dir, name)
+        if not os.path.isfile(os.path.join(case, 'inputs_case', 'unitdata.csv')):
+            skipped.append(f'{name}: no inputs_case/unitdata.csv')
+            continue
+        if not os.path.isdir(os.path.join(case, 'outputs')):
+            skipped.append(f'{name}: no outputs folder')
+            continue
+        out, warnings = get_prescription(case)
+        print(f"{name:45} {out.r.iloc[0]:>6}  "
+              + ', '.join(f'{t} {mw:g} MW, dual {d:,.0f} $/MW'
+                          for t, mw, d in zip(out.tech, out.MW, out.dual_usd2004_per_MW)))
+        for warning in warnings:
+            print(f'    WARNING: {warning}')
+            flagged.append(name)
+        if not args.dry_run:
+            out.to_csv(os.path.join(case, 'outputs', OUTFILE), index=False)
+            written += 1
+
+    for line in skipped:
+        print(f'Skipped {line}')
+    print(f'\nWrote outputs/{OUTFILE} in {written} of {len(cases)} run folders'
+          + (' (dry run)' if args.dry_run else ''))
+    if flagged:
+        print(f'Check the warnings for: {", ".join(sorted(set(flagged)))}')
+
+
+if __name__ == '__main__':
+    main()
