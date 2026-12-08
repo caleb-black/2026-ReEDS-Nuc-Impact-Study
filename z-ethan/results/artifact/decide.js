@@ -23,6 +23,57 @@ const byCols = (labels, Ls, pick = ROWS) => grid(labels, pick(Ls[0]).map((r, i) 
 const unit = () => `2025 $B, present value to 2026, at ${esc(U.setting())}. Positive is a gain.`;
 const rate = () => CNP.M.rates[S.rate];
 
+
+/* ---------- shared decision record ----------
+   One document per decision in the artifact's store: decisions/<id> = {id, choice, note, by, at}, where "by" is
+   the opaque user id of the last writer. Without the store (signed out, or a local copy of the page) the record
+   stays in this browser (index.html's dget/dset). */
+const SH = { state: "local", canWrite: null, user: null, cache: {}, timers: {}, error: "", pending: false };
+const onDecPage = () => ["#decisions", "#overview"].includes(location.hash);
+const typing = () => { const a = document.activeElement; return a && a.tagName === "TEXTAREA" && a.closest("#page"); };
+function rerender() {
+  if (!onDecPage()) return;
+  if (typing()) { SH.pending = true; return; }
+  SH.pending = false; U.render();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (SH.pending && !typing()) rerender(); }, 250));
+(async () => {
+  if (!window.claude || typeof window.claude.use !== "function") return;
+  const db = await claude.use("db");
+  if (!db) return;
+  SH.user = await claude.use("user");
+  SH.state = "loading"; rerender();
+  const timer = setTimeout(() => { if (SH.state === "loading") { SH.state = "local"; SH.error = "The shared record did not answer within 10 seconds; choices stay in this browser."; window.DECSHARED = null; rerender(); } }, 10000);
+  try { SH.canWrite = SH.user ? await SH.user.can("data.write") : null; } catch (e) { SH.canWrite = null; }
+  const save = (id, v) => db.doc("decisions/" + id).set(v).then(() => { SH.error = ""; }).catch(e => {
+    SH.error = "Your change was not saved" + (SH.canWrite === false ? ": you can read the record but not change it." : ": " + (e && e.message || e)); rerender(); });
+  window.DECSHARED = {
+    get: id => { const v = SH.cache[id]; return v ? { choice: v.choice || undefined, note: v.note || "", by: v.by, at: v.at } : {}; },
+    set: (id, v) => {
+      const me = SH.me || "";
+      const rec = { id, choice: v.choice || null, note: v.note || "", by: me, at: new Date().toISOString() };
+      SH.cache[id] = rec;                                   // show the change at once
+      clearTimeout(SH.timers[id]);                          // notes are saved after typing pauses
+      SH.timers[id] = setTimeout(() => save(id, rec), v.choice !== (SH.saved?.[id]?.choice) ? 0 : 800);
+    }
+  };
+  try { SH.me = SH.user ? await SH.user.id() : ""; } catch (e) { SH.me = ""; }
+  db.collection("decisions").onSnapshot(snap => {
+    clearTimeout(timer);
+    const c = {};
+    for (const d of snap.docs) { const v = d.data(); if (v && v.id) c[v.id] = { ...v }; }
+    for (const [id, t] of Object.entries(SH.timers)) if (t && SH.cache[id] && !c[id]) c[id] = SH.cache[id];
+    SH.saved = c; SH.cache = { ...c }; SH.state = "shared"; rerender();
+  }, err => { clearTimeout(timer); SH.state = "local"; window.DECSHARED = null; SH.error = "The shared record could not be read: " + (err && err.message || err) + ". Choices stay in this browser."; rerender(); });
+})();
+const when = iso => { try { return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); } catch (e) { return ""; } };
+async function names(root) {
+  const els = [...root.querySelectorAll("[data-uid]")], ids = [...new Set(els.map(e => e.dataset.uid).filter(Boolean))];
+  if (!ids.length || !SH.user) return;
+  let ps = {}; try { ps = await SH.user.profiles(ids); } catch (e) {}
+  for (const e of els) e.textContent = (ps[e.dataset.uid] && ps[e.dataset.uid].name) || "Someone";
+}
+
 /* ---------- content of each decision, keyed by the ids of index.html's DEC ---------- */
 const INFO = {
 hz: {
@@ -219,10 +270,18 @@ P.decisions = el => {
   const who = w => DEC.filter(d => d.who === w);
   el.innerHTML = `<h1>Decisions the authors still need to make</h1>
   <p class="lead">Each card below states one open choice, the background needed to make it, what each option means, and how much it moves the results. Caleb makes the choices about how the SMR is modeled and paid for; Adam makes the choices about valuing the environment. Ethan advises.</p>
-  <div class="prose"><p><b>How to record a choice.</b> Pick an option and write the reason in the note. "Use on the page" applies it to every figure. The record stays in your browser only, so press "Copy the record" at the bottom and send it to the other authors. Then enter the choice in the table "Open choices" in <code>z-ethan/README.md</code>, and change the code where the card says, so the paper and the code agree.</p></div>`;
+  <div class="prose"><p><b>How to record a choice.</b> Pick an option and write the reason in the note. ${SH.state === "shared"
+    ? "The choice and the note are saved for everyone who opens this page, with your name and the date. Any author can change them later."
+    : "This copy of the page keeps choices in your browser only. Open the page on claude.ai, signed in, to share them; or press \"Copy the record\" at the bottom and send it to the other authors."}
+  "Use on the page" applies a choice to every figure, for you only. When a choice is final, also enter it in the table "Open choices" in <code>z-ethan/README.md</code> and change the code where the card says, so the paper and the code agree.</p>
+  <p id="dec-sync" class="note"></p></div>`;
+  const sync = el.querySelector("#dec-sync");
+  sync.textContent = SH.state === "shared" ? (SH.canWrite === false ? "Shared record: you can read it but not change it. Ask the page's owner (Ethan) for edit access." : "Shared record: connected.")
+    : SH.state === "loading" ? "Connecting to the shared record…" : "Record kept in this browser.";
+  if (SH.error) { const b = document.createElement("div"); b.className = "banner"; b.textContent = SH.error; el.append(b); }
   const tbl = document.createElement("div"); tbl.className = "panel";
   tbl.innerHTML = `<h3>Summary</h3><div class="tablewrap"><table><thead><tr><th>Decision</th><th>Decides</th><th>Recorded choice</th></tr></thead><tbody>${
-    DEC.map(d => { const v = dget(d.id); return `<tr><td><a href="#decisions" data-go="${d.id}">${esc(d.title)}</a></td><td>${esc(d.who)}</td><td><span class="pill ${v.choice ? "done" : "open"}">${v.choice ? esc(d.opts.find(o => o[0] === v.choice)?.[1] || v.choice) : "open"}</span></td></tr>`; }).join("")}</tbody></table></div>`;
+    DEC.map(d => { const v = dget(d.id); return `<tr><td><a href="#decisions" data-go="${d.id}">${esc(d.title)}</a></td><td>${esc(d.who)}</td><td><span class="pill ${v.choice ? "done" : "open"}">${v.choice ? esc(d.opts.find(o => o[0] === v.choice)?.[1] || v.choice) : "open"}</span>${v.choice && v.by ? ` <span class="note"><span data-uid="${esc(v.by)}">…</span>, ${esc(when(v.at))}</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
   tbl.addEventListener("click", e => { const g = e.target.dataset?.go; if (g) { e.preventDefault(); document.getElementById("dc-" + g)?.scrollIntoView({ behavior: "smooth" }); } });
   el.append(tbl);
   const ctl = U.controls(["scenario", "size", "hz", "tail", "path", "carbon", "rate", "payer", "own", "rpayer", "rule"]);
@@ -242,6 +301,7 @@ P.decisions = el => {
     try { await navigator.clipboard.writeText(txt); msg.textContent = "Copied."; } catch (e) { msg.textContent = "Copy was blocked; select the text below."; const pre = document.createElement("pre"); pre.className = "eq"; pre.textContent = txt; el.append(pre); }
   });
   const row = document.createElement("div"); row.style.cssText = "display:flex;gap:10px;align-items:center"; row.append(b, msg); el.append(row);
+  names(el);
 };
 
 function card(d, dget, dset) {
@@ -258,8 +318,10 @@ function card(d, dget, dset) {
     ${live}
     ${I.weigh ? `<h4>What to weigh</h4><div class="prose"><ul>${I.weigh.map(w => `<li>${w}</li>`).join("")}</ul></div>` : ""}
     <p class="note"><b>Where it is set in the code:</b> ${I.code || "–"}<br><b>Read more:</b> ${I.more || "–"}</p>
+    ${v.at && v.by ? `<p class="note">Last recorded by <span data-uid="${esc(v.by)}">…</span> on ${esc(when(v.at))}.</p>` : ""}
     <textarea placeholder="Your choice and the reason (optional)">${esc(v.note || "")}</textarea>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${d.apply ? `<button data-a="apply">Use on the page</button>` : ""}<button data-a="clear">Clear</button></div>`;
+  if (SH.state === "shared" && SH.canWrite === false) c.querySelectorAll("input[type=radio], textarea").forEach(x => { x.disabled = true; });
   c.addEventListener("change", e => { if (e.target.name === "d-" + d.id) { dset(d.id, { ...dget(d.id), choice: e.target.value }); c.classList.add("done"); } });
   c.querySelector("textarea").addEventListener("input", e => dset(d.id, { ...dget(d.id), note: e.target.value }));
   c.addEventListener("click", e => {

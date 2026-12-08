@@ -336,8 +336,10 @@ const DEC = [
   { id: "basis", title: "Carbon value and discount rate", who: "Adam", opts: Object.entries(BASISL), apply: v => ({ basis: v, rate: CNP.M.bases[v] }) },
   { id: "health", title: "Health model", who: "Adam", opts: [["AP2 ACS", "AP2 ACS"], ["AP2 H6C", "AP2 H6C"], ["EASIUR ACS", "EASIUR ACS"], ["EASIUR H6C", "EASIUR H6C"], ["InMAP ACS", "InMAP ACS"], ["InMAP H6C", "InMAP H6C"], ["range", "Report the range"]], apply: v => v === "range" ? {} : ({ health: v }) },
 ];
-const dget = id => { try { return JSON.parse(localStorage.getItem("cnp.dec." + id) || "{}"); } catch (e) { return {}; } };
-const dset = (id, v) => { try { localStorage.setItem("cnp.dec." + id, JSON.stringify(v)); } catch (e) {} };
+// The decision record: shared among all viewers when decide.js connects the page's store (window.DECSHARED),
+// otherwise kept in this browser.
+const dget = id => { if (window.DECSHARED) return window.DECSHARED.get(id); try { return JSON.parse(localStorage.getItem("cnp.dec." + id) || "{}"); } catch (e) { return {}; } };
+const dset = (id, v) => { if (window.DECSHARED) return window.DECSHARED.set(id, v); try { localStorage.setItem("cnp.dec." + id, JSON.stringify(v)); } catch (e) {} };
 /* P.decisions: decide.js */
 
 /* routing */
